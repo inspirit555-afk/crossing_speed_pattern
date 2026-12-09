@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>踏切鳴動時間計算補助 速度パターン計算ツール（サンプルDB搭載版）</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #d7dee8;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #0f4c81;
+      --primary-hover: #0a355b;
+      --accent: #0284c7;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #15803d;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button:hover { background: #f1f5f9; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: #0369a1; }
+    button.danger {
+      background: #fff5f5;
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+    .container {
+      max-width: 1480px;
+      margin: 14px auto;
+      padding: 0 14px 30px;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 700;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 10px 12px;
+    }
+    .kpi .k-label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kpi .k-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .kpi .k-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .val-ok { color: var(--ok); }
+    .val-warn { color: var(--warn); }
+    .val-ng { color: var(--danger); }
+    canvas {
+      width: 100%;
+      height: 420px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #fff;
+      display: block;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td input, td select {
+      width: 100%;
+      padding: 4px 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .crossing-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-ng { background: #fee2e2; color: #991b1b; }
+    .badge-mode {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .badge-mode.timer {
+      background: #f3e8ff;
+      color: #6b21a8;
+    }
+    .summary-table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>踏切鳴動時間計算補助 速度パターン計算ツール（サンプルDB搭載版）</h1>
+    <div class="header-actions">
+      <button class="primary" onclick="recalcAll()">再計算・グラフ更新</button>
+      <button onclick="exportCSV()">全踏切一覧 CSV出力</button>
+      <button onclick="exportJSON()">DB/条件 JSON保存</button>
+      <button onclick="document.getElementById('jsonFileInput').click()">JSON読込</button>
+      <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJSON(event)" />
+      <button class="danger" onclick="resetSampleData()">サンプル初期化</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 1. 共通運転・車両パラメータ -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. 共通運転・車両パラメータ（可変）</span>
+        <span style="font-size:11px; font-weight:normal; color:var(--muted);">※変更時は自動で再計算・ブラウザ保存されます</span>
+      </div>
+      <div class="param-grid">
+        <div class="field">
+          <label>進行方向（キロ程増減）</label>
+          <select id="p_dir" onchange="recalcAll()">
+            <option value="up">キロ程増加方向（下り線等）</option>
+            <option value="down">キロ程減少方向（上り線等）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>制限解除余裕距離 / 列車長 (m)</label>
+          <input type="number" id="p_trainLen" step="10" value="150" onchange="recalcAll()" />
+        </div>
+        <div class="field">
+          <label>加速度 (km/h/s)</label>
+          <input type="number" id="p_accel" step="0.1" value="3.3" onchange="recalcAll()" />
+        </div>
+        <div class="field">
+          <label>減速度 (km/h/s)</label>
+          <input type="number" id="p_decel" step="0.1" value="2.5" onchange="recalcAll()" />
+        </div>
+        <div class="field">
+          <label>空走時間 (秒)</label>
+          <input type="number" id="p_coast" step="0.1" value="1.5" onchange="recalcAll()" />
+        </div>
+        <div class="field">
+          <label>下り勾配補正係数 ((km/h/s)/‰)</label>
+          <input type="number" id="p_gradeCoeff" step="0.005" value="0.035" onchange="recalcAll()" />
+        </div>
+        <div class="field">
+          <label>計算起点キロ程 (km)</label>
+          <input type="number" id="p_startKm" step="0.05" value="0.000" onchange="recalcAll()" />
+        </div>
+        <div class="field">
+          <label>計算終点キロ程 (km)</label>
+          <input type="number" id="p_endKm" step="0.05" value="3.200" onchange="recalcAll()" />
+        </div>
+      </div>
+      <div class="note">
+        ※勾配は進行方向に対して「下り勾配をマイナス（例：-15.0‰）」として入力してください。下り勾配区間では減速度が低下補正されます（上り勾配・プラス値は補正なし）。<br />
+        ※曲線・分岐制限は、先頭車が制限開始点に進入してから<strong>制限終了点を先頭車両が通過後150m（設定値）進んだ地点</strong>で解除されます。
+      </div>
+    </section>
+
+    <!-- 2. 踏切選択＆個別パターン出力 -->
+    <section class="card">
+      <div class="card-title">
+        <span>
+          2. 踏切ごとの到達時間・走行パターン出力
+          <span id="modeBadge" class="badge-mode" style="margin-left:8px;">すぐ鳴動開始</span>
+        </span>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <label style="font-size:12px; font-weight:normal; cursor:pointer; display:flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="chk_showChangeLabels" checked onchange="recalcAll()" /> 制限速度変化点のキロ程ラベル表示
+          </label>
+          <span id="hoverInfo" style="font-size:12px; font-weight:normal; color:var(--muted);">グラフ上にカーソルを置くと地点データを表示します</span>
+        </div>
+      </div>
+
+      <div class="crossing-bar">
+        <label><strong>対象踏切：</strong></label>
+        <select id="crossingSelect" style="width:420px; padding:6px 8px;" onchange="onSelectCrossing()"></select>
+        <button onclick="addCrossing()">＋ 踏切追加</button>
+        <button class="danger" onclick="deleteSelectedCrossing()">選択踏切を削除</button>
+      </div>
+
+      <div class="param-grid" style="margin-bottom:12px;">
+        <div class="field">
+          <label>踏切名</label>
+          <input type="text" id="c_name" onchange="updateCrossingFromInputs()" />
+        </div>
+        <div class="field">
+          <label id="lbl_startKm">鳴動開始点 キロ程 (km)</label>
+          <input type="number" id="c_startKm" step="0.001" onchange="updateCrossingFromInputs()" />
+        </div>
+        <div class="field">
+          <label>制御時素 (秒) ※0秒＝すぐ鳴動開始</label>
+          <input type="number" id="c_timerSec" step="0.5" min="0" value="0" onchange="updateCrossingFromInputs()" />
+        </div>
+        <div class="field">
+          <label>踏切到達 キロ程 (km)</label>
+          <input type="number" id="c_targetKm" step="0.001" onchange="updateCrossingFromInputs()" />
+        </div>
+        <div class="field">
+          <label>遮断完了時間 (秒)</label>
+          <input type="number" id="c_closeSec" step="0.5" onchange="updateCrossingFromInputs()" />
+        </div>
+        <div class="field">
+          <label>列車種別（停車駅フィルタ用）</label>
+          <select id="c_trainType" onchange="updateCrossingFromInputs()">
+            <option value="local">各駅停車（全駅停車）</option>
+            <option value="express">優等列車（通過駅あり）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>個別 停止目標 キロ程 (km・任意)</label>
+          <input type="number" id="c_stopKm" step="0.001" placeholder="駅DB以外に指定時" onchange="updateCrossingFromInputs()" />
+        </div>
+        <div class="field">
+          <label>個別 停車時間 (秒・基本20秒)</label>
+          <input type="number" id="c_stopSec" step="1" value="20" onchange="updateCrossingFromInputs()" />
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="k-label" id="kpi_lbl_initSpeed">鳴動開始点 初速</div>
+          <div class="k-val" id="kpi_initSpeed">-- km/h</div>
+          <div class="k-sub" id="kpi_initState">状態: --</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">鳴動開始地点（計算起点）</div>
+          <div class="k-val" id="kpi_alarmPt">--.--- km</div>
+          <div class="k-sub" id="kpi_alarmSub">時素なし（すぐ鳴動開始）</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">鳴動開始→踏切到達時間</div>
+          <div class="k-val" id="kpi_travelSec">--.- 秒</div>
+          <div class="k-sub" id="kpi_distInfo">鳴動〜到達距離: -- m</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">遮断完了時間（入力値）</div>
+          <div class="k-val" id="kpi_closeSec">--.- 秒</div>
+          <div class="k-sub">鳴動開始〜遮断機降下完了</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">遮断完了後の余裕時間</div>
+          <div class="k-val" id="kpi_marginSec">--.- 秒</div>
+          <div class="k-sub" id="kpi_marginStatus">到達時間 − 遮断完了時間</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">踏切到達時 列車速度</div>
+          <div class="k-val" id="kpi_targetSpeed">-- km/h</div>
+          <div class="k-sub" id="kpi_stopInfo">途中停車: なし</div>
+        </div>
+      </div>
+
+      <canvas id="patternCanvas" width="1360" height="420"></canvas>
+      <div class="note" id="chartLegend">
+        凡例：黒破線＝許容制限速度（駅間最高・分岐・曲線［通過後150m解除］・停止目標）、橙点・吹き出し＝制限速度変化点キロ程（制限開始・解除位置）、青実線＝列車走行パターン（算出値）、緑点線＝鳴動開始点、赤点線＝踏切到達点、紫一点鎖線＝駅停止目標
+      </div>
+    </section>
+
+    <!-- 3. 全踏切 一括比較サマリー表 -->
+    <section class="card">
+      <div class="card-title">
+        <span>3. 全踏切 鳴動・余裕時間 一覧サマリー（行クリックでグラフ切替）</span>
+        <button onclick="exportCSV()">CSVダウンロード</button>
+      </div>
+      <div class="summary-table-wrap">
+        <table id="tbl_summary">
+          <thead>
+            <tr>
+              <th>踏切名</th>
+              <th>種別</th>
+              <th class="num">制御/鳴動点 (km)</th>
+              <th class="num">時素 (秒)</th>
+              <th class="num">鳴動開始点 (km)</th>
+              <th class="num">踏切位置 (km)</th>
+              <th class="num">鳴動距離 (m)</th>
+              <th class="num">開始時速度 (km/h)</th>
+              <th>状態</th>
+              <th class="num">到達時間 (秒)</th>
+              <th class="num">遮断完了 (秒)</th>
+              <th class="num">余裕時間 (秒)</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. データベース編集 -->
+    <section class="card">
+      <div class="card-title">
+        <span>4. 路線・制限・駅停車データベース（サンプルDB搭載済）</span>
+        <div style="display:flex; gap:6px;">
+          <button onclick="exportTemplateCSV()">DB入力用CSV雛形出力</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab_max" onclick="switchTab('max')">駅間最高速度DB</button>
+        <button class="tab-btn" id="tab_curve" onclick="switchTab('curve')">曲線制限DB（円曲線BCC〜ECC）</button>
+        <button class="tab-btn" id="tab_turnout" onclick="switchTab('turnout')">分岐速度制限DB</button>
+        <button class="tab-btn" id="tab_grade" onclick="switchTab('grade')">勾配DB（下り勾配補正）</button>
+        <button class="tab-btn" id="tab_station" onclick="switchTab('station')">駅・停止目標DB</button>
+      </div>
+
+      <div id="panel_max">
+        <table id="tbl_max">
+          <thead>
+            <tr>
+              <th style="width:16%">開始キロ程 (km)</th>
+              <th style="width:16%">終了キロ程 (km)</th>
+              <th style="width:16%">最高速度 (km/h)</th>
+              <th style="width:40%">備考（駅間・区間名）</th>
+              <th style="width:12%">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top:8px;"><button onclick="addRow('max')">＋ 行追加</button></div>
+      </div>
+
+      <div id="panel_curve" style="display:none;">
+        <table id="tbl_curve">
+          <thead>
+            <tr>
+              <th style="width:15%">BCC キロ程 (km)</th>
+              <th style="width:15%">ECC キロ程 (km)</th>
+              <th style="width:15%">曲線半径 R (m)</th>
+              <th style="width:15%">制限速度 (km/h)</th>
+              <th style="width:28%">備考（緩和曲線除外済）</th>
+              <th style="width:12%">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top:8px;"><button onclick="addRow('curve')">＋ 行追加</button></div>
+      </div>
+
+      <div id="panel_turnout" style="display:none;">
+        <table id="tbl_turnout">
+          <thead>
+            <tr>
+              <th style="width:16%">開始キロ程 (km)</th>
+              <th style="width:16%">終了キロ程 (km)</th>
+              <th style="width:16%">制限速度 (km/h)</th>
+              <th style="width:40%">備考（分岐器番号・方向）</th>
+              <th style="width:12%">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top:8px;"><button onclick="addRow('turnout')">＋ 行追加</button></div>
+      </div>
+
+      <div id="panel_grade" style="display:none;">
+        <table id="tbl_grade">
+          <thead>
+            <tr>
+              <th style="width:16%">開始キロ程 (km)</th>
+              <th style="width:16%">終了キロ程 (km)</th>
+              <th style="width:18%">勾配 (‰) ※下りは負値</th>
+              <th style="width:38%">備考（勾配標・図面参照）</th>
+              <th style="width:12%">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top:8px;"><button onclick="addRow('grade')">＋ 行追加</button></div>
+      </div>
+
+      <div id="panel_station" style="display:none;">
+        <table id="tbl_station">
+          <thead>
+            <tr>
+              <th style="width:18%">駅名</th>
+              <th style="width:15%">停止目標 (km)</th>
+              <th style="width:15%">停車時間 (秒)</th>
+              <th style="width:16%">優等列車停車</th>
+              <th style="width:24%">備考</th>
+              <th style="width:12%">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top:8px;"><button onclick="addRow('station')">＋ 行追加</button></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "crossing_speed_pattern_sample_db_v1";
+
+    let state = cloneDefault();
+
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify({
+        params: {
+          dir: "up",
+          trainLen: 150,
+          accel: 3.3,
+          decel: 2.5,
+          coast: 1.5,
+          gradeCoeff: 0.035,
+          startKm: 0.0,
+          endKm: 3.2
+        },
+        selectedCrossingId: "c1",
+        crossings: [
+          { id: "c1", name: "第1踏切道（桜通）", startKm: 0.550, timerSec: 0, targetKm: 1.120, closeSec: 18.0, trainType: "express", stopKm: null, stopSec: 20 },
+          { id: "c2", name: "第2踏切道（中央駅前）", startKm: 1.150, timerSec: 3.0, targetKm: 1.520, closeSec: 20.0, trainType: "local", stopKm: null, stopSec: 20 },
+          { id: "c3", name: "第3踏切道（川岸線）", startKm: 1.900, timerSec: 0, targetKm: 2.680, closeSec: 22.0, trainType: "local", stopKm: null, stopSec: 20 },
+          { id: "c4", name: "第4踏切道（臨海工場前）", startKm: 2.350, timerSec: 4.0, targetKm: 3.050, closeSec: 19.0, trainType: "express", stopKm: null, stopSec: 20 }
+        ],
+        db: {
+          max: [
+            { startKm: 0.000, endKm: 1.450, speed: 95, note: "北駅〜中間駅A間 最高速度" },
+            { startKm: 1.450, endKm: 3.200, speed: 105, note: "中間駅A〜南駅間 最高速度" }
+          ],
+          curve: [
+            { startKm: 0.650, endKm: 0.900, radius: 400, speed: 75, note: "第1曲線 BCC〜ECC（R=400）" },
+            { startKm: 2.050, endKm: 2.350, radius: 550, speed: 85, note: "第2曲線 BCC〜ECC（R=550）" }
+          ],
+          turnout: [
+            { startKm: 0.220, endKm: 0.340, speed: 55, note: "北駅場内分岐器" },
+            { startKm: 1.320, endKm: 1.430, speed: 65, note: "中間駅A構内分岐器" }
+          ],
+          grade: [
+            { startKm: 0.500, endKm: 1.100, permille: -12.0, note: "下り 12‰（減速補正あり）" },
+            { startKm: 1.100, endKm: 1.700, permille: 8.0, note: "上り 8‰（補正なし）" },
+            { startKm: 1.700, endKm: 2.900, permille: -18.0, note: "下り 18‰（減速補正あり）" }
+          ],
+          station: [
+            { name: "中間駅A", stopKm: 1.450, stopSec: 20, expressStop: false, note: "各駅停車のみ停車（優等通過）" },
+            { name: "南駅", stopKm: 3.120, stopSec: 25, expressStop: true, note: "全列車停車" }
+          ]
+        }
+      }));
+    }
+
+    function saveLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.db && parsed.crossings) {
+            if (!parsed.db.station) parsed.db.station = [];
+            if (!parsed.params.dir) parsed.params.dir = "up";
+            if (parsed.params.trainLen === undefined) parsed.params.trainLen = 150;
+            parsed.crossings.forEach(c => {
+              if (c.timerSec === undefined || c.timerSec === null || isNaN(c.timerSec)) c.timerSec = 0;
+              if (!c.trainType) c.trainType = "local";
+            });
+            state = parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function resetSampleData() {
+      state = cloneDefault();
+      saveLocal();
+      syncAllUI();
+      recalcAll();
+    }
+
+    function switchTab(name) {
+      ["max", "curve", "turnout", "grade", "station"].forEach(t => {
+        document.getElementById("panel_" + t).style.display = (t === name) ? "block" : "none";
+        document.getElementById("tab_" + t).classList.toggle("active", t === name);
+      });
+    }
+
+    function renderTables() {
+      const maxTbody = document.querySelector("#tbl_max tbody");
+      maxTbody.innerHTML = "";
+      state.db.max.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="number" step="0.001" value="${r.startKm}" onchange="state.db.max[${idx}].startKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="0.001" value="${r.endKm}" onchange="state.db.max[${idx}].endKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="1" value="${r.speed}" onchange="state.db.max[${idx}].speed=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="text" value="${escapeHtml(r.note || "")}" onchange="state.db.max[${idx}].note=this.value;saveLocal()" /></td>
+          <td><button class="danger" onclick="deleteRow('max',${idx})">削除</button></td>
+        `;
+        maxTbody.appendChild(tr);
+      });
+
+      const curveTbody = document.querySelector("#tbl_curve tbody");
+      curveTbody.innerHTML = "";
+      state.db.curve.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="number" step="0.001" value="${r.startKm}" onchange="state.db.curve[${idx}].startKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="0.001" value="${r.endKm}" onchange="state.db.curve[${idx}].endKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="10" value="${r.radius ?? ""}" onchange="state.db.curve[${idx}].radius=parseFloat(this.value)||null;saveLocal()" /></td>
+          <td><input type="number" step="1" value="${r.speed}" onchange="state.db.curve[${idx}].speed=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="text" value="${escapeHtml(r.note || "")}" onchange="state.db.curve[${idx}].note=this.value;saveLocal()" /></td>
+          <td><button class="danger" onclick="deleteRow('curve',${idx})">削除</button></td>
+        `;
+        curveTbody.appendChild(tr);
+      });
+
+      const toTbody = document.querySelector("#tbl_turnout tbody");
+      toTbody.innerHTML = "";
+      state.db.turnout.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="number" step="0.001" value="${r.startKm}" onchange="state.db.turnout[${idx}].startKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="0.001" value="${r.endKm}" onchange="state.db.turnout[${idx}].endKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="1" value="${r.speed}" onchange="state.db.turnout[${idx}].speed=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="text" value="${escapeHtml(r.note || "")}" onchange="state.db.turnout[${idx}].note=this.value;saveLocal()" /></td>
+          <td><button class="danger" onclick="deleteRow('turnout',${idx})">削除</button></td>
+        `;
+        toTbody.appendChild(tr);
+      });
+
+      const grTbody = document.querySelector("#tbl_grade tbody");
+      grTbody.innerHTML = "";
+      state.db.grade.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="number" step="0.001" value="${r.startKm}" onchange="state.db.grade[${idx}].startKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="0.001" value="${r.endKm}" onchange="state.db.grade[${idx}].endKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="0.5" value="${r.permille}" onchange="state.db.grade[${idx}].permille=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="text" value="${escapeHtml(r.note || "")}" onchange="state.db.grade[${idx}].note=this.value;saveLocal()" /></td>
+          <td><button class="danger" onclick="deleteRow('grade',${idx})">削除</button></td>
+        `;
+        grTbody.appendChild(tr);
+      });
+
+      const stTbody = document.querySelector("#tbl_station tbody");
+      stTbody.innerHTML = "";
+      state.db.station.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="text" value="${escapeHtml(r.name || "")}" onchange="state.db.station[${idx}].name=this.value;recalcAll()" /></td>
+          <td><input type="number" step="0.001" value="${r.stopKm}" onchange="state.db.station[${idx}].stopKm=parseFloat(this.value)||0;recalcAll()" /></td>
+          <td><input type="number" step="1" value="${r.stopSec ?? 20}" onchange="state.db.station[${idx}].stopSec=(isNaN(parseFloat(this.value))?20:parseFloat(this.value));recalcAll()" /></td>
+          <td>
+            <select onchange="state.db.station[${idx}].expressStop=(this.value==='true');recalcAll()">
+              <option value="false" ${!r.expressStop ? "selected" : ""}>通過（各停のみ）</option>
+              <option value="true" ${r.expressStop ? "selected" : ""}>停車（全列車）</option>
+            </select>
+          </td>
+          <td><input type="text" value="${escapeHtml(r.note || "")}" onchange="state.db.station[${idx}].note=this.value;saveLocal()" /></td>
+          <td><button class="danger" onclick="deleteRow('station',${idx})">削除</button></td>
+        `;
+        stTbody.appendChild(tr);
+      });
+    }
+
+    function addRow(type) {
+      if (type === "curve") {
+        state.db.curve.push({ startKm: 1.500, endKm: 1.700, radius: 500, speed: 80, note: "" });
+      } else if (type === "turnout") {
+        state.db.turnout.push({ startKm: 0.800, endKm: 0.900, speed: 60, note: "" });
+      } else if (type === "grade") {
+        state.db.grade.push({ startKm: 0.500, endKm: 1.000, permille: -10.0, note: "" });
+      } else if (type === "station") {
+        state.db.station.push({ name: "新駅", stopKm: 1.200, stopSec: 20, expressStop: false, note: "" });
+      } else {
+        state.db.max.push({ startKm: 0.000, endKm: 3.200, speed: 95, note: "" });
+      }
+      renderTables();
+      recalcAll();
+    }
+
+    function deleteRow(type, idx) {
+      state.db[type].splice(idx, 1);
+      renderTables();
+      recalcAll();
+    }
+
+    function getCurrentCrossing() {
+      return state.crossings.find(c => c.id === state.selectedCrossingId) || state.crossings[0];
+    }
+
+    function renderCrossingSelect() {
+      const sel = document.getElementById("crossingSelect");
+      sel.innerHTML = "";
+      state.crossings.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        const typeLabel = c.trainType === "express" ? "優等" : "各停";
+        const t = c.timerSec || 0;
+        const modeText = t > 0 ? `制御 ${c.startKm.toFixed(3)}km→時素${t}s→鳴動` : `すぐ鳴動 ${c.startKm.toFixed(3)}km`;
+        opt.textContent = `${c.name} [${typeLabel}]（${modeText} → 到達 ${c.targetKm.toFixed(3)}km）`;
+        if (c.id === state.selectedCrossingId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function updateLabelsByTimer(timerSec) {
+      const hasTimer = timerSec > 0;
+      const badge = document.getElementById("modeBadge");
+      const lblStart = document.getElementById("lbl_startKm");
+      const kpiInitLbl = document.getElementById("kpi_lbl_initSpeed");
+      const chartLegend = document.getElementById("chartLegend");
+      const clearDist = parseFloat(document.getElementById("p_trainLen").value) || 150;
+
+      if (hasTimer) {
+        badge.textContent = `制御開始 → 鳴動開始（時素 ${timerSec}秒）`;
+        badge.classList.add("timer");
+        lblStart.textContent = "制御開始点 キロ程 (km)";
+        kpiInitLbl.textContent = "制御開始点 初速";
+        chartLegend.textContent = `凡例：黒破線＝許容制限速度（駅間最高・分岐・曲線［通過後${clearDist}m解除］・停止目標）、橙点・ラベル＝制限速度変化点キロ程、青実線＝列車走行パターン、紫点線＝制御開始点、緑点線＝鳴動開始点（時素経過後）、赤点線＝踏切到達点、紫一点鎖線＝駅停止目標`;
+      } else {
+        badge.textContent = "すぐ鳴動開始（時素なし）";
+        badge.classList.remove("timer");
+        lblStart.textContent = "鳴動開始点 キロ程 (km)";
+        kpiInitLbl.textContent = "鳴動開始点 初速";
+        chartLegend.textContent = `凡例：黒破線＝許容制限速度（駅間最高・分岐・曲線［通過後${clearDist}m解除］・停止目標）、橙点・ラベル＝制限速度変化点キロ程、青実線＝列車走行パターン、緑点線＝鳴動開始点（すぐ鳴動開始）、赤点線＝踏切到達点、紫一点鎖線＝駅停止目標`;
+      }
+    }
+
+    function syncCrossingInputs() {
+      const c = getCurrentCrossing();
+      if (!c) return;
+      document.getElementById("c_name").value = c.name;
+      document.getElementById("c_startKm").value = c.startKm;
+      document.getElementById("c_timerSec").value = c.timerSec || 0;
+      document.getElementById("c_targetKm").value = c.targetKm;
+      document.getElementById("c_closeSec").value = c.closeSec;
+      document.getElementById("c_trainType").value = c.trainType || "local";
+      document.getElementById("c_stopKm").value = (c.stopKm !== null && c.stopKm !== undefined && !isNaN(c.stopKm)) ? c.stopKm : "";
+      document.getElementById("c_stopSec").value = (c.stopSec !== null && c.stopSec !== undefined) ? c.stopSec : 20;
+      updateLabelsByTimer(c.timerSec || 0);
+    }
+
+    function onSelectCrossing() {
+      state.selectedCrossingId = document.getElementById("crossingSelect").value;
+      syncCrossingInputs();
+      recalcAll();
+    }
+
+    function updateCrossingFromInputs() {
+      const c = getCurrentCrossing();
+      if (!c) return;
+      c.name = document.getElementById("c_name").value || "踏切";
+      c.startKm = parseFloat(document.getElementById("c_startKm").value) || 0;
+      c.timerSec = Math.max(0, parseFloat(document.getElementById("c_timerSec").value) || 0);
+      c.targetKm = parseFloat(document.getElementById("c_targetKm").value) || 0;
+      c.closeSec = parseFloat(document.getElementById("c_closeSec").value) || 0;
+      c.trainType = document.getElementById("c_trainType").value || "local";
+      const stopRaw = document.getElementById("c_stopKm").value;
+      c.stopKm = (stopRaw === "" || isNaN(parseFloat(stopRaw))) ? null : parseFloat(stopRaw);
+      c.stopSec = parseFloat(document.getElementById("c_stopSec").value);
+      if (isNaN(c.stopSec)) c.stopSec = 20;
+
+      updateLabelsByTimer(c.timerSec);
+      renderCrossingSelect();
+      recalcAll();
+    }
+
+    function addCrossing() {
+      const newId = "c_" + Date.now();
+      state.crossings.push({
+        id: newId,
+        name: `踏切 ${state.crossings.length + 1}`,
+        startKm: 0.900,
+        timerSec: 0,
+        targetKm: 2.200,
+        closeSec: 20.0,
+        trainType: "local",
+        stopKm: null,
+        stopSec: 20
+      });
+      state.selectedCrossingId = newId;
+      syncAllUI();
+      recalcAll();
+    }
+
+    function deleteSelectedCrossing() {
+      if (state.crossings.length <= 1) {
+        alert("最低1つの踏切を残してください。");
+        return;
+      }
+      state.crossings = state.crossings.filter(c => c.id !== state.selectedCrossingId);
+      state.selectedCrossingId = state.crossings[0].id;
+      syncAllUI();
+      recalcAll();
+    }
+
+    function syncAllUI() {
+      document.getElementById("p_dir").value = state.params.dir || "up";
+      document.getElementById("p_trainLen").value = state.params.trainLen ?? 150;
+      document.getElementById("p_accel").value = state.params.accel;
+      document.getElementById("p_decel").value = state.params.decel;
+      document.getElementById("p_coast").value = state.params.coast;
+      document.getElementById("p_gradeCoeff").value = state.params.gradeCoeff;
+      document.getElementById("p_startKm").value = state.params.startKm;
+      document.getElementById("p_endKm").value = state.params.endKm;
+      renderCrossingSelect();
+      syncCrossingInputs();
+      renderTables();
+    }
+
+    function simulate(crossing) {
+      const dir = document.getElementById("p_dir").value || "up";
+      const trainLenM = Math.max(0, parseFloat(document.getElementById("p_trainLen").value) || 0);
+      const trainLenKm = trainLenM / 1000;
+      const numOr = (id, def) => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? def : v; };
+      const accel = Math.max(0.1, numOr("p_accel", 3.3));
+      const baseDecel = Math.max(0.1, numOr("p_decel", 2.5));
+      const coastSec = Math.max(0, numOr("p_coast", 1.5));
+      const gradeCoeff = Math.max(0, numOr("p_gradeCoeff", 0.035));
+      const minBoundKm = numOr("p_startKm", 0.0);
+      const maxBoundKm = Math.max(minBoundKm + 0.1, numOr("p_endKm", 3.2));
+
+      state.params = { dir, trainLen: trainLenM, accel, decel: baseDecel, coast: coastSec, gradeCoeff, startKm: minBoundKm, endKm: maxBoundKm };
+
+      const dxKm = 0.005;
+      const stepCount = Math.floor((maxBoundKm - minBoundKm) / dxKm) + 1;
+      const kms = [];
+      for (let i = 0; i < stepCount; i++) {
+        const km = (dir === "up") ? (minBoundKm + i * dxKm) : (maxBoundKm - i * dxKm);
+        kms.push(km);
+      }
+      const n = kms.length;
+
+      function inIntervalWithTrainLen(km, a, b) {
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+        if (dir === "up") {
+          return km >= lo && km <= (hi + trainLenKm);
+        } else {
+          return km <= hi && km >= (lo - trainLenKm);
+        }
+      }
+
+      function inRawInterval(km, a, b) {
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+        return km >= lo && km <= hi;
+      }
+
+      function getLimitAt(km) {
+        let lim = 999;
+        for (const r of state.db.max) {
+          if (inRawInterval(km, r.startKm, r.endKm) && r.speed > 0) lim = Math.min(lim, r.speed);
+        }
+        for (const r of state.db.curve) {
+          if (inIntervalWithTrainLen(km, r.startKm, r.endKm) && r.speed > 0) lim = Math.min(lim, r.speed);
+        }
+        for (const r of state.db.turnout) {
+          if (inIntervalWithTrainLen(km, r.startKm, r.endKm) && r.speed > 0) lim = Math.min(lim, r.speed);
+        }
+        return lim === 999 ? 80 : lim;
+      }
+
+      function getDecelAt(km) {
+        let minDecel = baseDecel;
+        for (const r of state.db.grade) {
+          if (inRawInterval(km, r.startKm, r.endKm)) {
+            const p = parseFloat(r.permille) || 0;
+            if (p < 0) {
+              const downPermille = Math.abs(p);
+              const adj = Math.max(0.5, baseDecel - downPermille * gradeCoeff);
+              minDecel = Math.min(minDecel, adj);
+            }
+          }
+        }
+        return minDecel;
+      }
+
+      const limitSpeed = [];
+      const effectiveDecel = [];
+      for (let i = 0; i < n; i++) {
+        limitSpeed.push(getLimitAt(kms[i]));
+        effectiveDecel.push(getDecelAt(kms[i]));
+      }
+
+      const speedChangePoints = [];
+      const candidateSet = new Set();
+      const addCand = (k) => {
+        const lo = Math.min(minBoundKm, maxBoundKm);
+        const hi = Math.max(minBoundKm, maxBoundKm);
+        if (k >= lo - 1e-6 && k <= hi + 1e-6) {
+          candidateSet.add(Number(k.toFixed(4)));
+        }
+      };
+      for (const r of state.db.max) {
+        addCand(r.startKm);
+        addCand(r.endKm);
+      }
+      for (const r of state.db.curve) {
+        const lo = Math.min(r.startKm, r.endKm);
+        const hi = Math.max(r.startKm, r.endKm);
+        if (dir === "up") {
+          addCand(lo);
+          addCand(hi + trainLenKm);
+        } else {
+          addCand(hi);
+          addCand(lo - trainLenKm);
+        }
+      }
+      for (const r of state.db.turnout) {
+        const lo = Math.min(r.startKm, r.endKm);
+        const hi = Math.max(r.startKm, r.endKm);
+        if (dir === "up") {
+          addCand(lo);
+          addCand(hi + trainLenKm);
+        } else {
+          addCand(hi);
+          addCand(lo - trainLenKm);
+        }
+      }
+
+      const sortedCands = Array.from(candidateSet).sort((a, b) => (dir === "up" ? a - b : b - a));
+      const eps = 0.0005;
+      for (const k of sortedCands) {
+        const kBefore = dir === "up" ? k - eps : k + eps;
+        const kAfter = dir === "up" ? k + eps : k - eps;
+        if ((dir === "up" && (kBefore < minBoundKm || kAfter > maxBoundKm)) ||
+            (dir === "down" && (kBefore > maxBoundKm || kAfter < minBoundKm))) {
+          continue;
+        }
+        const vBefore = getLimitAt(kBefore);
+        const vAfter = getLimitAt(kAfter);
+        if (Math.abs(vBefore - vAfter) > 0.01) {
+          speedChangePoints.push({
+            km: k,
+            fromSpeed: vBefore,
+            toSpeed: vAfter,
+            type: vAfter < vBefore ? "down" : "up"
+          });
+        }
+      }
+
+      const posOf = km => (dir === "up") ? (km - kms[0]) / dxKm : (kms[0] - km) / dxKm;
+      const stops = [];
+      const isExpress = (crossing.trainType === "express");
+      for (const st of state.db.station) {
+        if (!isExpress || st.expressStop) {
+          const idx = Math.round(posOf(st.stopKm));
+          if (idx >= 0 && idx < n) {
+            stops.push({ idx, km: st.stopKm, stopSec: st.stopSec ?? 20, name: st.name || "駅" });
+          }
+        }
+      }
+      if (crossing.stopKm !== null && !isNaN(crossing.stopKm)) {
+        const idx = Math.round(posOf(crossing.stopKm));
+        if (idx >= 0 && idx < n) {
+          stops.push({ idx, km: crossing.stopKm, stopSec: crossing.stopSec ?? 20, name: "個別停止目標" });
+        }
+      }
+
+      const stopMap = new Map();
+      for (const s of stops) {
+        stopMap.set(s.idx, s);
+      }
+
+      // 純粋な制動曲線（空走なし）を終端から逆算し、空走は距離 v*tc として1回だけ考慮する
+      const dM0 = dxKm * 1000;
+      const Bc = new Array(n).fill(0); // m/s
+      for (let i = n - 1; i >= 0; i--) {
+        const lim = limitSpeed[i] / 3.6;
+        if (stopMap.has(i)) { Bc[i] = 0; continue; }
+        if (i === n - 1) { Bc[i] = lim; continue; }
+        const bb = effectiveDecel[i] / 3.6;
+        Bc[i] = Math.min(lim, Math.sqrt(Bc[i + 1] * Bc[i + 1] + 2 * bb * dM0));
+      }
+      const vMaxCurve = new Array(n).fill(0);
+      for (let i = 0; i < n; i++) {
+        let lo = 0, hi = Bc[i];
+        for (let k = 0; k < 24; k++) {
+          const v = (lo + hi) / 2;
+          const j = Math.min(n - 1, i + Math.round(v * coastSec / dM0));
+          let m = Infinity;
+          for (let kk = i; kk <= j; kk++) m = Math.min(m, Bc[kk]);
+          if (v <= m) lo = v; else hi = v;
+        }
+        vMaxCurve[i] = lo * 3.6;
+      }
+
+      const actualSpeed = new Array(n).fill(0);
+      actualSpeed[0] = Math.min(vMaxCurve[0], limitSpeed[0]);
+      for (let i = 1; i < n; i++) {
+        const dM = Math.abs(kms[i] - kms[i - 1]) * 1000;
+        const aMs2 = accel / 3.6;
+        if (stopMap.has(i - 1)) {
+          const vAccelMs = Math.sqrt(2 * aMs2 * dM);
+          actualSpeed[i] = Math.min(vMaxCurve[i], vAccelMs * 3.6);
+        } else {
+          const vPrevMs = actualSpeed[i - 1] / 3.6;
+          const vAccelMs = Math.sqrt(Math.max(0, vPrevMs * vPrevMs + 2 * aMs2 * dM));
+          actualSpeed[i] = Math.min(vMaxCurve[i], vAccelMs * 3.6);
+        }
+      }
+
+      const cumTime = new Array(n).fill(0);
+      for (let i = 1; i < n; i++) {
+        const dM = Math.abs(kms[i] - kms[i - 1]) * 1000;
+        const v1 = Math.max(0.2, actualSpeed[i - 1] / 3.6);
+        const v2 = Math.max(0.2, actualSpeed[i] / 3.6);
+        const avgV = (v1 + v2) / 2;
+        let dt = dM / avgV;
+        if (stopMap.has(i - 1)) {
+          dt += Math.max(0, stopMap.get(i - 1).stopSec ?? 20);
+        }
+        cumTime[i] = cumTime[i - 1] + dt;
+      }
+
+      function interpAtKm(targetKm) {
+        const pos = posOf(targetKm);
+        if (pos <= 0) return { km: kms[0], speed: actualSpeed[0], time: cumTime[0] };
+        if (pos >= n - 1) return { km: kms[n - 1], speed: actualSpeed[n - 1], time: cumTime[n - 1] };
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+        const spd = actualSpeed[idx] + (actualSpeed[idx + 1] - actualSpeed[idx]) * frac;
+        const tm = cumTime[idx] + (cumTime[idx + 1] - cumTime[idx]) * frac;
+        return { km: targetKm, speed: spd, time: tm };
+      }
+
+      function interpAtTime(targetTime) {
+        if (targetTime <= cumTime[0]) return { km: kms[0], speed: actualSpeed[0], time: cumTime[0] };
+        if (targetTime >= cumTime[n - 1]) return { km: kms[n - 1], speed: actualSpeed[n - 1], time: cumTime[n - 1] };
+        let idx = 0;
+        while (idx < n - 2 && cumTime[idx + 1] < targetTime) {
+          idx++;
+        }
+        const dtSeg = cumTime[idx + 1] - cumTime[idx];
+        const frac = dtSeg > 0 ? (targetTime - cumTime[idx]) / dtSeg : 0;
+        const km = kms[idx] + (kms[idx + 1] - kms[idx]) * frac;
+        const spd = actualSpeed[idx] + (actualSpeed[idx + 1] - actualSpeed[idx]) * frac;
+        return { km, speed: spd, time: targetTime };
+      }
+
+      const controlPt = interpAtKm(crossing.startKm);
+      const timerSec = Math.max(0, crossing.timerSec || 0);
+      const alarmPt = timerSec > 0 ? interpAtTime(controlPt.time + timerSec) : controlPt;
+      const targetPt = interpAtKm(crossing.targetKm);
+
+      const travelSec = Math.max(0, targetPt.time - alarmPt.time);
+      const totalFromControlSec = Math.max(0, targetPt.time - controlPt.time);
+      const marginSec = travelSec - (crossing.closeSec || 0);
+
+      const ctrlIdx = Math.max(0, Math.min(n - 1, Math.round(posOf(crossing.startKm))));
+      let stateLabel = "定速/惰行走行中";
+      if (ctrlIdx > 0 && ctrlIdx < n - 1) {
+        if (actualSpeed[ctrlIdx + 1] > actualSpeed[ctrlIdx] + 0.15) stateLabel = "加速中";
+        else if (actualSpeed[ctrlIdx + 1] < actualSpeed[ctrlIdx] - 0.15) stateLabel = "減速中";
+      }
+
+      const loAlarm = Math.min(alarmPt.km, crossing.targetKm);
+      const hiAlarm = Math.max(alarmPt.km, crossing.targetKm);
+      const activeStops = stops.filter(s => s.km > loAlarm && s.km < hiAlarm);
+
+      const pS = posOf(crossing.startKm), pT = posOf(crossing.targetKm);
+      let invalid = "";
+      if (pS < -1e-6 || pS > n - 1 + 1e-6 || pT < -1e-6 || pT > n - 1 + 1e-6) invalid = "踏切位置が計算範囲外です";
+      else if (pT <= pS) invalid = "到達点が開始点より進行方向の後ろです";
+
+      return {
+        dir, kms, limitSpeed, actualSpeed, cumTime, speedChangePoints,
+        controlPt, alarmPt, targetPt, timerSec,
+        travelSec, totalFromControlSec, marginSec, stateLabel,
+        stops, activeStops, invalid
+      };
+    }
+
+    function drawChart(sim, crossing) {
+      const canvas = document.getElementById("patternCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 34, right: 34, bottom: 48, left: 56 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const firstKm = sim.kms[0];
+      const lastKm = sim.kms[sim.kms.length - 1];
+      const maxSpd = 120;
+
+      const xScale = km => pad.left + (Math.abs(km - firstKm) / (Math.abs(lastKm - firstKm) || 1)) * plotW;
+      const yScale = spd => pad.top + plotH - (Math.min(maxSpd, Math.max(0, spd)) / maxSpd) * plotH;
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.font = "11px Meiryo, sans-serif";
+      ctx.fillStyle = "#475569";
+
+      for (let s = 0; s <= maxSpd; s += 20) {
+        const y = yScale(s);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(`${s}`, 20, y + 4);
+      }
+      ctx.fillText("速度(km/h)", 8, 16);
+
+      const stepsX = 8;
+      for (let i = 0; i <= stepsX; i++) {
+        const km = firstKm + ((lastKm - firstKm) * i) / stepsX;
+        const x = xScale(km);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, h - pad.bottom);
+        ctx.stroke();
+        ctx.fillText(km.toFixed(2), x - 14, h - pad.bottom + 17);
+      }
+      ctx.fillText(`キロ程 (km) [${sim.dir === "up" ? "進行方向: 増加→" : "進行方向: 減少→"}]`, w / 2 - 75, h - 6);
+
+      sim.stops.forEach(st => {
+        const xSt = xScale(st.km);
+        ctx.save();
+        ctx.setLineDash([6, 3, 2, 3]);
+        ctx.strokeStyle = "#7e22ce";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(xSt, pad.top);
+        ctx.lineTo(xSt, h - pad.bottom);
+        ctx.stroke();
+        ctx.fillStyle = "#7e22ce";
+        ctx.fillText(`停車:${st.name}(${st.stopKm.toFixed(3)}km / ${st.stopSec}s)`, xSt + 4, pad.top + 54);
+        ctx.restore();
+      });
+
+      const xCtrl = xScale(sim.controlPt.km);
+      const xAlarm = xScale(sim.alarmPt.km);
+      const xTarget = xScale(sim.targetPt.km);
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+
+      if (sim.timerSec > 0) {
+        ctx.strokeStyle = "#7c3aed";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(xCtrl, pad.top);
+        ctx.lineTo(xCtrl, h - pad.bottom);
+        ctx.stroke();
+        ctx.fillStyle = "#7c3aed";
+        ctx.fillText(`制御開始 ${sim.controlPt.km.toFixed(3)}km (${sim.timerSec}s)`, xCtrl + 4, pad.top + 12);
+
+        ctx.strokeStyle = "#15803d";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(xAlarm, pad.top);
+        ctx.lineTo(xAlarm, h - pad.bottom);
+        ctx.stroke();
+        ctx.fillStyle = "#15803d";
+        ctx.fillText(`鳴動開始 ${sim.alarmPt.km.toFixed(3)}km`, xAlarm + 4, pad.top + 26);
+      } else {
+        ctx.strokeStyle = "#15803d";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(xAlarm, pad.top);
+        ctx.lineTo(xAlarm, h - pad.bottom);
+        ctx.stroke();
+        ctx.fillStyle = "#15803d";
+        ctx.fillText(`すぐ鳴動開始 ${sim.alarmPt.km.toFixed(3)}km`, xAlarm + 4, pad.top + 12);
+      }
+
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(xTarget, pad.top);
+      ctx.lineTo(xTarget, h - pad.bottom);
+      ctx.stroke();
+      ctx.fillStyle = "#dc2626";
+      ctx.fillText(`踏切到達 ${sim.targetPt.km.toFixed(3)}km`, xTarget + 4, pad.top + 40);
+      ctx.restore();
+
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      sim.kms.forEach((km, idx) => {
+        const x = xScale(km);
+        const y = yScale(sim.limitSpeed[idx]);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      sim.kms.forEach((km, idx) => {
+        const x = xScale(km);
+        const y = yScale(sim.actualSpeed[idx]);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      const showLabels = document.getElementById("chk_showChangeLabels")?.checked ?? true;
+      if (showLabels && sim.speedChangePoints && sim.speedChangePoints.length > 0) {
+        ctx.save();
+        ctx.font = "bold 10.5px Meiryo, sans-serif";
+        const placedLabels = [];
+
+        sim.speedChangePoints.forEach(pt => {
+          const x = xScale(pt.km);
+          const yBefore = yScale(pt.fromSpeed);
+          const yAfter = yScale(pt.toSpeed);
+          const isDown = pt.type === "down";
+          const tagText = `${pt.km.toFixed(3)}km (${pt.fromSpeed}→${pt.toSpeed})`;
+
+          ctx.save();
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = isDown ? "rgba(217, 119, 6, 0.55)" : "rgba(13, 148, 136, 0.55)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, Math.min(yBefore, yAfter));
+          ctx.lineTo(x, h - pad.bottom);
+          ctx.stroke();
+          ctx.restore();
+
+          const markerY = isDown ? yAfter : yBefore;
+          ctx.fillStyle = isDown ? "#d97706" : "#0d9488";
+          ctx.beginPath();
+          ctx.arc(x, markerY, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          const textW = ctx.measureText(tagText).width + 8;
+          const boxH = 16;
+          let lx = x - textW / 2;
+          if (lx < pad.left + 2) lx = pad.left + 2;
+          if (lx + textW > w - pad.right - 2) lx = w - pad.right - textW - 2;
+
+          let ly = isDown ? (yAfter + 8) : (yBefore - 22);
+          if (ly < pad.top + 4) ly = pad.top + 4;
+          if (ly + boxH > h - pad.bottom - 4) ly = h - pad.bottom - boxH - 4;
+
+          let attempts = 0;
+          while (attempts < 6) {
+            const overlap = placedLabels.some(b =>
+              !(lx + textW + 2 < b.x || lx > b.x + b.w + 2 || ly + boxH + 2 < b.y || ly > b.y + b.h + 2)
+            );
+            if (!overlap) break;
+            ly += isDown ? 18 : -18;
+            if (ly < pad.top + 4) ly = yAfter + 24;
+            if (ly + boxH > h - pad.bottom - 4) ly = yBefore - 38;
+            attempts++;
+          }
+          placedLabels.push({ x: lx, y: ly, w: textW, h: boxH });
+
+          ctx.fillStyle = isDown ? "rgba(255, 251, 235, 0.94)" : "rgba(240, 253, 250, 0.94)";
+          ctx.strokeStyle = isDown ? "#d97706" : "#0d9488";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.rect(lx, ly, textW, boxH);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isDown ? "#92400e" : "#115e59";
+          ctx.fillText(tagText, lx + 4, ly + 12);
+        });
+        ctx.restore();
+      }
+
+      canvas.onmousemove = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const cx = (e.clientX - rect.left) * scaleX;
+        if (cx < pad.left || cx > w - pad.right) return;
+        const ratio = (cx - pad.left) / plotW;
+        const idx = Math.max(0, Math.min(sim.kms.length - 1, Math.round(ratio * (sim.kms.length - 1))));
+        const relAlarmSec = sim.cumTime[idx] - sim.alarmPt.time;
+        document.getElementById("hoverInfo").textContent =
+          `キロ程: ${sim.kms[idx].toFixed(3)} km | 制限速度: ${sim.limitSpeed[idx].toFixed(0)} km/h | 列車速度: ${sim.actualSpeed[idx].toFixed(1)} km/h | 鳴動開始比: ${relAlarmSec >= 0 ? "+" : ""}${relAlarmSec.toFixed(1)} 秒`;
+      };
+    }
+
+    function renderSummaryTable(results) {
+      const tbody = document.querySelector("#tbl_summary tbody");
+      tbody.innerHTML = "";
+      results.forEach(({ crossing, sim }) => {
+        const distM = Math.abs(crossing.targetKm - sim.alarmPt.km) * 1000;
+        const typeLabel = crossing.trainType === "express" ? "優等" : "各停";
+        let badgeHtml = `<span class="badge badge-ok">適正</span>`;
+        if (sim.marginSec < 0) badgeHtml = `<span class="badge badge-ng">時間不足</span>`;
+        else if (sim.marginSec < 5) badgeHtml = `<span class="badge badge-warn">余裕少</span>`;
+        if (sim.invalid) badgeHtml = `<span class="badge badge-ng" title="${sim.invalid}">入力要確認</span>`;
+
+        const tr = document.createElement("tr");
+        tr.style.cursor = "pointer";
+        tr.onclick = () => {
+          state.selectedCrossingId = crossing.id;
+          syncCrossingInputs();
+          renderCrossingSelect();
+          recalcAll();
+        };
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(crossing.name)}</strong></td>
+          <td>${typeLabel}</td>
+          <td class="num">${crossing.startKm.toFixed(3)}</td>
+          <td class="num">${(crossing.timerSec || 0).toFixed(1)}</td>
+          <td class="num">${sim.alarmPt.km.toFixed(3)}</td>
+          <td class="num">${crossing.targetKm.toFixed(3)}</td>
+          <td class="num">${distM.toFixed(0)}</td>
+          <td class="num">${sim.alarmPt.speed.toFixed(1)}</td>
+          <td>${sim.stateLabel}</td>
+          <td class="num"><strong>${sim.travelSec.toFixed(1)}</strong></td>
+          <td class="num">${(crossing.closeSec || 0).toFixed(1)}</td>
+          <td class="num"><strong>${sim.marginSec >= 0 ? "+" : ""}${sim.marginSec.toFixed(1)}</strong></td>
+          <td>${badgeHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function recalcAll() {
+      const current = getCurrentCrossing();
+      if (!current) return;
+      updateLabelsByTimer(current.timerSec || 0);
+
+      const allResults = state.crossings.map(c => ({
+        crossing: c,
+        sim: simulate(c)
+      }));
+
+      const activeRes = allResults.find(r => r.crossing.id === current.id) || allResults[0];
+      const sim = activeRes.sim;
+      const crossing = activeRes.crossing;
+      const hasTimer = sim.timerSec > 0;
+
+      document.getElementById("kpi_initSpeed").textContent = `${sim.controlPt.speed.toFixed(1)} km/h`;
+      document.getElementById("kpi_initState").textContent = hasTimer
+        ? `制御開始点通過時: ${sim.stateLabel}`
+        : `鳴動開始点通過時: ${sim.stateLabel}`;
+
+      document.getElementById("kpi_alarmPt").textContent = `${sim.alarmPt.km.toFixed(3)} km`;
+      const timerRunM = Math.abs(sim.alarmPt.km - sim.controlPt.km) * 1000;
+      document.getElementById("kpi_alarmSub").textContent = hasTimer
+        ? `時素${sim.timerSec.toFixed(1)}s走行(${timerRunM.toFixed(0)}m)→鳴動開始(${sim.alarmPt.speed.toFixed(1)}km/h)`
+        : `時素なし（すぐ鳴動開始）`;
+
+      document.getElementById("kpi_travelSec").textContent = `${sim.travelSec.toFixed(1)} 秒`;
+      const distM = Math.abs(crossing.targetKm - sim.alarmPt.km) * 1000;
+      document.getElementById("kpi_distInfo").textContent = hasTimer
+        ? `鳴動〜到達距離: ${distM.toFixed(0)} m（制御〜到達: ${sim.totalFromControlSec.toFixed(1)}秒）`
+        : `鳴動〜到達距離: ${distM.toFixed(0)} m`;
+
+      document.getElementById("kpi_closeSec").textContent = `${(crossing.closeSec || 0).toFixed(1)} 秒`;
+
+      const marginEl = document.getElementById("kpi_marginSec");
+      const statusEl = document.getElementById("kpi_marginStatus");
+      marginEl.textContent = `${sim.marginSec >= 0 ? "+" : ""}${sim.marginSec.toFixed(1)} 秒`;
+      marginEl.className = "k-val " + (sim.marginSec < 0 ? "val-ng" : (sim.marginSec < 5 ? "val-warn" : "val-ok"));
+      statusEl.textContent = sim.marginSec < 0 ? "注意：遮断完了前に到達" : "遮断完了後に到達";
+      if (sim.invalid) { statusEl.textContent = "入力要確認：" + sim.invalid; marginEl.className = "k-val val-ng"; }
+
+      document.getElementById("kpi_targetSpeed").textContent = `${sim.targetPt.speed.toFixed(1)} km/h`;
+      document.getElementById("kpi_stopInfo").textContent = sim.activeStops.length > 0
+        ? `途中停車: ${sim.activeStops.map(s => `${s.name}(${s.stopSec}s)`).join(", ")}`
+        : "途中停車: なし";
+
+      drawChart(sim, crossing);
+      renderSummaryTable(allResults);
+      saveLocal();
+    }
+
+    function exportCSV() {
+      const rows = [
+        ["踏切名", "列車種別", "制御/鳴動開始キロ程(km)", "制御時素(秒)", "実鳴動開始キロ程(km)", "踏切到達キロ程(km)", "鳴動距離(m)", "鳴動開始速度(km/h)", "開始時状態", "到達時間(秒)", "遮断完了時間(秒)", "余裕時間(秒)", "判定"]
+      ];
+      state.crossings.forEach(c => {
+        const sim = simulate(c);
+        const distM = Math.abs(c.targetKm - sim.alarmPt.km) * 1000;
+        const typeLabel = c.trainType === "express" ? "優等列車" : "各駅停車";
+        const judge = sim.invalid ? "入力要確認" : sim.marginSec < 0 ? "時間不足" : (sim.marginSec < 5 ? "余裕少" : "適正");
+        rows.push([
+          c.name,
+          typeLabel,
+          c.startKm.toFixed(3),
+          (c.timerSec || 0).toFixed(1),
+          sim.alarmPt.km.toFixed(3),
+          c.targetKm.toFixed(3),
+          distM.toFixed(0),
+          sim.alarmPt.speed.toFixed(1),
+          sim.stateLabel,
+          sim.travelSec.toFixed(1),
+          (c.closeSec || 0).toFixed(1),
+          sim.marginSec.toFixed(1),
+          judge
+        ]);
+      });
+      const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "踏切鳴動時間計算一覧.csv";
+      a.click();
+    }
+
+    function exportTemplateCSV() {
+      const rows = [
+        ["種別(max/curve/turnout/grade/station)", "名称/備考", "開始/停止キロ程(km)", "終了キロ程(km)", "速度(km/h)または勾配(‰)", "曲線半径R(m)/停車時間(秒)", "優等停車(true/false)"],
+        ["max", "北駅〜中間駅A間", "0.000", "1.450", "95", "", ""],
+        ["curve", "第1曲線 BCC-ECC", "0.650", "0.900", "75", "400", ""],
+        ["turnout", "北駅場内分岐器", "0.220", "0.340", "55", "", ""],
+        ["grade", "下り12‰区間", "0.500", "1.100", "-12.0", "", ""],
+        ["station", "中間駅A", "1.450", "", "", "20", "false"]
+      ];
+      const csv = "﻿" + rows.map(r => r.join(",")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "路線制限DB_入力雛形.csv";
+      a.click();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "crossing_speed_pattern_sample_db.json";
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.db && parsed.crossings) {
+            if (!parsed.db.station) parsed.db.station = [];
+            parsed.crossings.forEach(c => {
+              if (c.timerSec === undefined || c.timerSec === null || isNaN(c.timerSec)) c.timerSec = 0;
+              if (!c.trainType) c.trainType = "local";
+            });
+            state = parsed;
+            if (!state.selectedCrossingId && state.crossings[0]) {
+              state.selectedCrossingId = state.crossings[0].id;
+            }
+            syncAllUI();
+            recalcAll();
+          } else {
+            alert("JSON形式が正しくありません。");
+          }
+        } catch (err) {
+          alert("JSONの読み込みに失敗しました。");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;");
+    }
+
+    loadLocal();
+    syncAllUI();
+    recalcAll();
+  </script>
+</body>
+</html>
